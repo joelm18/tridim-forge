@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  name        String
+  password    String
+  // NOVO CAMPO: Define se é admin
+  isAdmin     Boolean   @default(false) 
+  createdAt   DateTime  @default(now())
+  preferences String?   @default("{}")
+  
+  cart        Cart?
+  addresses   Address[]
+  orders      Order[]
+}
+
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @unique
+  user      User       @relation(fields: [userId], references: [id])
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id            Int     @id @default(autoincrement())
+  cartId        Int
+  cart          Cart    @relation(fields: [cartId], references: [id])
+  productId     String  
+  name          String
+  price         Float
+  quantity      Int
+  image         String?
+  selectedColor String?
+  selectedSize  String?
+  material      String?
+}
+
+model Address {
+  id           Int     @id @default(autoincrement())
+  userId       Int
+  user         User    @relation(fields: [userId], references: [id])
+  street       String
+  number       String
+  complement   String?
+  neighborhood String
+  city         String
+  state        String
+  zip          String
+  isDefault    Boolean @default(false)
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  displayId   String      @unique                       // ID Público (Bonito) -> ADICIONE ISSO
+  userId    Int
+  user      User        @relation(fields: [userId], references: [id])
+  total     Float
+  status    String      @default("pending") // pending, approved, rejected
+  paymentId String?
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  name      String
+  price     Float
+  quantity  Int
+  image     String?
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  modelUrl    String?
+  description String
+  price       Float
+  image       String   // URL da imagem
+  category    String   // 'vasos', 'decoracao', etc
+  stock       Int      @default(0)
+  createdAt   DateTime @default(now())
+  shippingRules String? // <--- Tem que estar exatamente assim
+}
+
+model Quote {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String
+  whatsapp    String
+  description String
+  fileUrl     String?  // O arquivo STL/OBJ que o cliente mandou
+  status      String   @default("pending") // pending, answered, closed
+  createdAt   DateTime @default(now())
+}
